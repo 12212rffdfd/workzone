@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WORKZONE</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:white;font-family:Arial,sans-serif;padding:20px}
+header{padding:18px 0}
+.logo{font-size:30px;font-weight:900;color:#42baff}
+.sub{color:#8e9bb5;font-size:13px;margin-top:5px}
+h2{font-size:21px}
+.search,input,textarea,select{width:100%;padding:15px;border:1px solid #293754;border-radius:13px;background:#151e33;color:white;margin:8px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#151e33;border:1px solid #293754;padding:18px;border-radius:16px;cursor:pointer}
+.card b{display:block;margin-top:10px}
+button{background:#279ce9;color:white;border:0;border-radius:12px;padding:13px;width:100%;font-weight:bold;cursor:pointer;margin-top:8px}
+.service{background:#151e33;border:1px solid #293754;padding:15px;border-radius:14px;margin:12px 0}
+.muted{color:#9baac5;font-size:13px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:25px}
+nav button{font-size:11px;padding:12px 3px;background:#182641}
+.page{display:none}
+.page.active{display:block}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">WORKZONE.</div>
+<div class="sub">Биржа услуг и заказов</div>
+</header>
+
+<section id="home" class="page active">
+<h2>Найди своего исполнителя</h2>
+<input class="search" id="search" placeholder="Поиск услуг..." oninput="render()">
+<div class="grid">
+<div class="card" onclick="show('catalog')">🔍<b>Найти услугу</b></div>
+<div class="card" onclick="show('add')">➕<b>Разместить услугу</b></div>
+<div class="card" onclick="show('orders')">📋<b>Мои заказы</b></div>
+<div class="card" onclick="show('profile')">👤<b>Профиль</b></div>
+</div>
+<h2>Популярные услуги</h2>
+<div id="services"></div>
+</section>
+
+<section id="catalog" class="page">
+<h2>Каталог услуг</h2>
+<div id="catalogList"></div>
+</section>
+
+<section id="add" class="page">
+<h2>Разместить услугу</h2>
+<input id="title" placeholder="Название услуги">
+<select id="category">
+<option>Дизайн</option>
+<option>Монтаж видео</option>
+<option>Программирование</option>
+<option>Тексты</option>
+<option>Другое</option>
+</select>
+<input id="price" placeholder="Цена (например, 10 €)">
+<textarea id="description" placeholder="Опиши свою услугу"></textarea>
+<button onclick="addService()">Опубликовать объявление</button>
+<p class="muted">Объявление появится в этом браузере в демонстрационной версии.</p>
+</section>
+
+<section id="orders" class="page">
+<h2>Мои заказы</h2>
+<p class="muted">Здесь появятся твои заявки.</p>
+</section>
+
+<section id="profile" class="page">
+<h2>Мой профиль</h2>
+<p id="username">Пользователь WORKZONE</p>
+<p class="muted">Добро пожаловать на биржу услуг!</p>
+</section>
+
+<nav>
+<button onclick="show('home')">Главная</button>
+<button onclick="show('catalog')">Каталог</button>
+<button onclick="show('add')">Добавить</button>
+<button onclick="show('profile')">Профиль</button>
+</nav>
+
+<script>
+const tg=window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+let data=[
+{title:"Создание аватарки",category:"Дизайн",price:"5 €",description:"Оформление аватарок"},
+{title:"Монтаж видео",category:"Монтаж видео",price:"10 €",description:"Монтаж коротких роликов"},
+{title:"Создание баннера",category:"Дизайн",price:"7 €",description:"Баннеры для каналов"}
+];
+
+function show(id){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+render();
+}
+
+function card(s){
+return `<div class="service"><b>${escapeHTML(s.title)}</b><p class="muted">${escapeHTML(s.category)}</p><p>${escapeHTML(s.description)}</p><b>${escapeHTML(s.price)}</b></div>`;
+}
+
+function escapeHTML(s){
+return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function render(){
+let q=(document.getElementById('search').value||'').toLowerCase();
+let html=data.filter(s=>s.title.toLowerCase().includes(q)||s.category.toLowerCase().includes(q)).map(card).join('');
+document.getElementById('services').innerHTML=html;
+document.getElementById('catalogList').innerHTML=html||'<p class="muted">Услуг пока нет.</p>';
+}
+
+function addService(){
+let title=document.getElementById('title').value.trim();
+let price=document.getElementById('price').value.trim();
+let description=document.getElementById('description').value.trim();
+let category=document.getElementById('category').value;
+if(!title||!price||!description){alert('Заполни все поля');return;}
+data.push({title,price,description,category});
+document.getElementById('title').value='';
+document.getElementById('price').value='';
+document.getElementById('description').value='';
+alert('Объявление добавлено!');
+show('catalog');
+}
+
+if(tg.initDataUnsafe?.user){
+document.getElementById('username').textContent='Привет, '+(tg.initDataUnsafe.user.first_name||'пользователь')+'!';
+}
+render();
+</script>
+</body>
+</html>
